@@ -1,5 +1,7 @@
 # RPG Quest Python
 
+**Navegação** · [Funcionalidades atuais](#funcionalidades-atuais) · [Requisitos](#requisitos) · [Executar](#executar) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Protótipo de combate por turnos em Python, criado para praticar orientação a objetos, estado de personagens e cálculo de dano.
 
 ## Funcionalidades atuais
@@ -85,3 +87,9 @@ O projeto é um exercício incremental de Python. A prioridade é manter regras 
 ## Validação e manutenção
 
 Consulte o [guia técnico de validação](docs/GUIA_DE_VALIDACAO.md) antes de alterar o código: ele reúne os comandos, casos de regressão e limites atuais do projeto.
+
+## Código e roteiro de estudo
+
+Como manter o combate determinístico em um teste que lida com ações aleatórias? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
