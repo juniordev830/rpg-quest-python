@@ -124,8 +124,15 @@ def main():
     if args.format == "json":
         events = []
         winner = battle(hero, monster, rng, max_rounds=args.rounds, emit=events.append)
+        if not hero.is_alive():
+            outcome = "enemy_win"
+        elif not monster.is_alive():
+            outcome = "hero_win"
+        else:
+            outcome = "draw"
         print(json.dumps({
             "winner": winner,
+            "outcome": outcome,
             "hero": {"name": hero.name, "hp": hero.hp, "max_hp": hero.max_hp},
             "enemy": {"name": monster.name, "hp": monster.hp, "max_hp": monster.max_hp},
             "max_rounds": args.rounds,

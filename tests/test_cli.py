@@ -33,6 +33,18 @@ class BattleCliTests(unittest.TestCase):
         self.assertTrue(result["events"])
         self.assertIn("Battle started", result["events"][0])
 
+    def test_json_distinguishes_draw_from_winner_named_draw(self):
+        args = [sys.executable, str(SCRIPT), "--hero-name", "Draw",
+                "--enemy", "goblin", "--seed", "42", "--format", "json"]
+        for rounds, outcome in (("1", "draw"), ("10", "hero_win")):
+            with self.subTest(rounds=rounds):
+                result = subprocess.run([*args, "--rounds", rounds], capture_output=True,
+                                        text=True, encoding="utf-8", timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                payload = json.loads(result.stdout)
+                self.assertEqual(payload["winner"], "Draw")
+                self.assertEqual(payload["outcome"], outcome)
+
     def test_json_output_survives_a_legacy_stdout_encoding(self):
         result = subprocess.run(
             [sys.executable, str(SCRIPT), "--hero-name", "João", "--seed", "42", "--format", "json"],
