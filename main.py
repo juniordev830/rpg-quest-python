@@ -53,8 +53,11 @@ class Character:
         return actual_dmg
 
 
-def battle(hero: Character, monster: Character, rng=None, max_rounds: int = 10, emit=print) -> str:
-    """Run a bounded combat and return a winner or 'Draw'."""
+def battle(
+    hero: Character, monster: Character, rng=None, max_rounds: int = 10, emit=print,
+    *, on_round=None,
+) -> str:
+    """Run a bounded combat; optionally emit a structured record after each round."""
     if isinstance(max_rounds, bool) or not isinstance(max_rounds, int):
         raise TypeError("max_rounds must be an integer.")
     if max_rounds < 1 or max_rounds > 1000:
@@ -77,6 +80,7 @@ def battle(hero: Character, monster: Character, rng=None, max_rounds: int = 10, 
             f"{monster.name} (Monster HP: {monster.hp})"
         )
 
+        received = None
         if monster.is_alive():
             monster_damage = monster.attack + rng.randint(1, 3)
             received = hero.take_damage(monster_damage)
@@ -84,6 +88,15 @@ def battle(hero: Character, monster: Character, rng=None, max_rounds: int = 10, 
                 f"Round {rounds}: {monster.name} deals {received} damage to "
                 f"{hero.name} (Hero HP: {hero.hp})"
             )
+
+        if on_round is not None:
+            on_round({
+                "number": rounds,
+                "damage_to_enemy": dealt,
+                "damage_to_hero": received,
+                "hero_hp": hero.hp,
+                "enemy_hp": monster.hp,
+            })
 
     if hero.is_alive() and monster.is_alive():
         return "Draw"
@@ -123,7 +136,11 @@ def main():
     rng = random.Random(args.seed) if args.seed is not None else random
     if args.format == "json":
         events = []
-        winner = battle(hero, monster, rng, max_rounds=args.rounds, emit=events.append)
+        rounds = []
+        winner = battle(
+            hero, monster, rng, max_rounds=args.rounds,
+            emit=events.append, on_round=rounds.append,
+        )
         if not hero.is_alive():
             outcome = "enemy_win"
         elif not monster.is_alive():
@@ -137,6 +154,7 @@ def main():
             "enemy": {"name": monster.name, "hp": monster.hp, "max_hp": monster.max_hp},
             "max_rounds": args.rounds,
             "events": events,
+            "rounds": rounds,
         }, ensure_ascii=True))
     else:
         winner = battle(hero, monster, rng, max_rounds=args.rounds)
