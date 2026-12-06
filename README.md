@@ -34,6 +34,11 @@ python main.py --hero-name João --enemy orc --seed 42 --format json
 
 Com `--format json`, a saída é um objeto JSON válido contendo `winner`, `outcome`, estado final de `hero` e `enemy` (nome, vida atual e máxima), `max_rounds` e `events` (mensagens do combate). Use `outcome` para distinguir `hero_win`, `enemy_win` e `draw` sem interpretar nomes de personagens. O campo `winner` mantém o formato anterior. A exportação usa escapes JSON para preservar acentos e símbolos em ambientes com codificação legada. O padrão continua sendo `--format text`, compatível com a saída antiga. Com a mesma `--seed`, a simulação gera resultados reproduzíveis, úteis para integrar uma interface web ou testar a lógica.
 
+O JSON inclui também `rounds`: cada item traz número da rodada, dano efetivo
+(`damage_to_enemy`, `damage_to_hero`) e HP restante (`hero_hp`, `enemy_hp`).
+`damage_to_hero` é `null` quando a rodada termina antes do contra-ataque.
+As mensagens legíveis continuam disponíveis em `events`.
+
 As opções de inimigo são `goblin`, `orc` e `spider`. Use a mesma semente para reproduzir a sequência de dano. O argumento `--rounds` aceita somente inteiros de **1 a 1000**; entradas inválidas exibem uma mensagem de uso e saem com código 2, sem traceback, tanto em texto quanto em JSON.
 
 ## Regras de combate e integração
