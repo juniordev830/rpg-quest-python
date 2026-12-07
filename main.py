@@ -133,8 +133,9 @@ def main():
     }
     hero = Character(hero_name, hp=100, attack=18, defense=5)
     monster = Character(*enemies[args.enemy])
-    rng = random.Random(args.seed) if args.seed is not None else random
     if args.format == "json":
+        seed = args.seed if args.seed is not None else random.SystemRandom().getrandbits(64)
+        rng = random.Random(seed)
         events = []
         rounds = []
         winner = battle(
@@ -153,10 +154,12 @@ def main():
             "hero": {"name": hero.name, "hp": hero.hp, "max_hp": hero.max_hp},
             "enemy": {"name": monster.name, "hp": monster.hp, "max_hp": monster.max_hp},
             "max_rounds": args.rounds,
+            "replay": {"seed": str(seed), "enemy": args.enemy},
             "events": events,
             "rounds": rounds,
         }, ensure_ascii=True))
     else:
+        rng = random.Random(args.seed) if args.seed is not None else random
         winner = battle(hero, monster, rng, max_rounds=args.rounds)
         print(f"🏆 Result: {winner}")
 
