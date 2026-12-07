@@ -56,6 +56,27 @@ class BattleCliTests(unittest.TestCase):
         self.assertEqual(output["hero"]["name"], "João")
         self.assertTrue(output["events"][0].startswith("⚔️"))
 
+    def test_json_records_generated_seed_and_enemy_for_replay(self):
+        args = [sys.executable, str(SCRIPT), "--hero-name", "João", "--enemy", "orc",
+                "--rounds", "2", "--format", "json"]
+        first = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", check=True)
+        payload = json.loads(first.stdout)
+        self.assertEqual(payload["replay"]["enemy"], "orc")
+        self.assertRegex(payload["replay"]["seed"], r"^[0-9]+$")
+        replay = subprocess.run([*args, "--seed", payload["replay"]["seed"]],
+                                capture_output=True, text=True, encoding="utf-8", check=True)
+        self.assertEqual(first.stdout, replay.stdout)
+
+    def test_json_preserves_explicit_seed_as_lossless_decimal(self):
+        for seed in ("0", "-9007199254740993"):
+            with self.subTest(seed=seed):
+                result = subprocess.run(
+                    [sys.executable, str(SCRIPT), "--seed", seed, "--format", "json"],
+                    capture_output=True, text=True, encoding="utf-8", check=True,
+                )
+                self.assertEqual(json.loads(result.stdout)["replay"],
+                                 {"seed": seed, "enemy": "goblin"})
+
     def test_invalid_round_limits_are_cli_errors_without_traceback(self):
         for value in ("0", "-1", "1001", "abc"):
             for output_format in ("text", "json"):

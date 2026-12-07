@@ -61,7 +61,7 @@ Para salvar uma simulação reproduzível em arquivo:
 python main.py --hero-name Arthur --enemy orc --seed 42 --rounds 20 --format json > batalha.json
 ```
 
-O resultado JSON não registra a semente: preserve também os argumentos usados caso queira repetir a simulação.
+O JSON registra `replay.seed` (uma string decimal que preserva sementes grandes) e `replay.enemy` (a chave da opção de inimigo). Sem `--seed`, a versão JSON sorteia e registra uma semente para aquela simulação. Para repetir, passe esses valores a `--seed` e `--enemy`, use `hero.name` com `--hero-name` e `max_rounds` com `--rounds`, na mesma versão do jogo e do Python.
 
 ## Testes
 
