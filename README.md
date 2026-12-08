@@ -39,6 +39,10 @@ O JSON inclui também `rounds`: cada item traz número da rodada, dano efetivo
 `damage_to_hero` é `null` quando a rodada termina antes do contra-ataque.
 As mensagens legíveis continuam disponíveis em `events`.
 
+No modo texto, caracteres que a codificação do terminal não suporta aparecem
+como escapes Unicode em vez de interromper a batalha. Em UTF-8, os símbolos
+continuam sendo exibidos normalmente.
+
 As opções de inimigo são `goblin`, `orc` e `spider`. Use a mesma semente para reproduzir a sequência de dano. O argumento `--rounds` aceita somente inteiros de **1 a 1000**; entradas inválidas exibem uma mensagem de uso e saem com código 2, sem traceback, tanto em texto quanto em JSON.
 
 ## Regras de combate e integração
