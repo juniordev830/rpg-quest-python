@@ -1,6 +1,8 @@
 import argparse
 import json
+from pathlib import Path
 import random
+import re
 import sys
 import unicodedata
 
@@ -124,24 +126,74 @@ def print_battle_text(message: str) -> None:
         print(message.encode(encoding, errors="backslashreplace").decode(encoding))
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Simulate a turn-based RPG battle")
-    parser.add_argument("--hero-name", default="Knight Arthur", help="hero's display name")
-    parser.add_argument("--enemy", choices=("goblin", "orc", "spider"), default="goblin")
-    parser.add_argument("--seed", type=int, help="replay a battle with a fixed random seed")
-    parser.add_argument("--rounds", type=valid_rounds, default=10, help="maximum combat rounds (1-1000)")
-    parser.add_argument("--format", choices=("text", "json"), default="text", help="battle output format")
-    args = parser.parse_args()
-    try:
-        hero_name = validated_name(args.hero_name)
-    except ValueError as error:
-        parser.error(str(error))
+MAX_REPLAY_BYTES = 2 * 1024 * 1024
 
+
+def load_replay(path: Path, enemies: dict) -> tuple[str, str, int, int]:
+    """Read the four CLI parameters; never restore results or character state."""
+    try:
+        if not path.is_file():
+            raise ValueError("replay requires a regular JSON report")
+        with path.open("rb") as report:
+            raw = report.read(MAX_REPLAY_BYTES + 1)
+    except OSError as error:
+        raise ValueError("could not read replay report") from error
+    if len(raw) > MAX_REPLAY_BYTES:
+        raise ValueError("replay report exceeds 2 MiB")
+    try:
+        document = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError) as error:
+        raise ValueError("replay report must be valid UTF-8 JSON") from error
+
+    if not isinstance(document, dict):
+        raise ValueError("replay report must be a JSON object")
+    hero = document.get("hero")
+    replay = document.get("replay")
+    if not isinstance(hero, dict) or not isinstance(replay, dict):
+        raise ValueError("replay report is missing hero or replay metadata")
+    name = validated_name(hero.get("name"))
+    enemy = replay.get("enemy")
+    if not isinstance(enemy, str) or enemy not in enemies:
+        raise ValueError("replay report has an unknown enemy")
+    rounds = document.get("max_rounds")
+    if type(rounds) is not int or not 1 <= rounds <= 1000:
+        raise ValueError("replay report rounds must be an integer from 1 to 1000")
+    raw_seed = replay.get("seed")
+    if not isinstance(raw_seed, str) or re.fullmatch(r"-?[0-9]+", raw_seed) is None:
+        raise ValueError("replay report seed must be decimal text")
+    try:
+        seed = int(raw_seed)
+    except ValueError as error:
+        raise ValueError("replay report seed is too large") from error
+    return name, enemy, seed, rounds
+
+
+def main():
     enemies = {
         "goblin": ("Goblin Berserker", 40, 12, 2),
         "orc": ("Orc Guard", 70, 15, 4),
         "spider": ("Cave Spider", 30, 10, 1),
     }
+    parser = argparse.ArgumentParser(description="Simulate a turn-based RPG battle")
+    parser.add_argument("--hero-name", help="hero's display name")
+    parser.add_argument("--enemy", choices=tuple(enemies))
+    parser.add_argument("--seed", type=int, help="replay a battle with a fixed random seed")
+    parser.add_argument("--rounds", type=valid_rounds, help="maximum combat rounds (1-1000)")
+    parser.add_argument("--format", choices=("text", "json"), default="text", help="battle output format")
+    parser.add_argument("--replay", type=Path, help="repeat using parameters from a local JSON report")
+    args = parser.parse_args()
+    try:
+        if args.replay is not None:
+            if any(item is not None for item in (args.hero_name, args.enemy, args.seed, args.rounds)):
+                raise ValueError("--replay cannot be combined with --hero-name, --enemy, --seed or --rounds")
+            hero_name, args.enemy, args.seed, args.rounds = load_replay(args.replay, enemies)
+        else:
+            hero_name = validated_name(args.hero_name if args.hero_name is not None else "Knight Arthur")
+            args.enemy = args.enemy or "goblin"
+            args.rounds = args.rounds or 10
+    except ValueError as error:
+        parser.error(str(error))
+
     hero = Character(hero_name, hp=100, attack=18, defense=5)
     monster = Character(*enemies[args.enemy])
     if args.format == "json":
