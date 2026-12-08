@@ -1,6 +1,7 @@
 import argparse
 import json
 import random
+import sys
 import unicodedata
 
 
@@ -113,6 +114,16 @@ def valid_rounds(raw: str) -> int:
         raise argparse.ArgumentTypeError("rounds must be between 1 and 1000")
     return rounds
 
+
+def print_battle_text(message: str) -> None:
+    """Keep the terminal's encoding and escape only unrepresentable characters."""
+    try:
+        print(message)
+    except UnicodeEncodeError:
+        encoding = sys.stdout.encoding or "ascii"
+        print(message.encode(encoding, errors="backslashreplace").decode(encoding))
+
+
 def main():
     parser = argparse.ArgumentParser(description="Simulate a turn-based RPG battle")
     parser.add_argument("--hero-name", default="Knight Arthur", help="hero's display name")
@@ -160,8 +171,8 @@ def main():
         }, ensure_ascii=True))
     else:
         rng = random.Random(args.seed) if args.seed is not None else random
-        winner = battle(hero, monster, rng, max_rounds=args.rounds)
-        print(f"🏆 Result: {winner}")
+        winner = battle(hero, monster, rng, max_rounds=args.rounds, emit=print_battle_text)
+        print_battle_text(f"🏆 Result: {winner}")
 
 
 if __name__ == "__main__":
