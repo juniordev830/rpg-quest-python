@@ -67,6 +67,14 @@ python main.py --hero-name Arthur --enemy orc --seed 42 --rounds 20 --format jso
 
 O JSON registra `replay.seed` (uma string decimal que preserva sementes grandes) e `replay.enemy` (a chave da opção de inimigo). Sem `--seed`, a versão JSON sorteia e registra uma semente para aquela simulação. Para repetir, passe esses valores a `--seed` e `--enemy`, use `hero.name` com `--hero-name` e `max_rounds` com `--rounds`, na mesma versão do jogo e do Python.
 
+Use `python main.py --replay batalha.json --format json` para repetir a
+simulação sem copiar esses parâmetros. O comando só lê os metadados de um
+relatório UTF-8 de até 2 MiB; eventos, HP e resultado salvos são ignorados.
+Não combine com `--hero-name`, `--enemy`, `--seed` ou `--rounds`. Relatórios
+antigos sem os metadados de replay não podem ser usados. O comando repete a
+simulação no motor instalado e não garante o mesmo resultado em versões
+diferentes do jogo ou do Python.
+
 ## Testes
 
 ```bash
