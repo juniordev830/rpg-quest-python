@@ -69,7 +69,8 @@ O JSON registra `replay.seed` (uma string decimal que preserva sementes grandes)
 
 Use `python main.py --replay batalha.json --format json` para repetir a
 simulação sem copiar esses parâmetros. O comando só lê os metadados de um
-relatório UTF-8 de até 2 MiB; eventos, HP e resultado salvos são ignorados.
+relatório UTF-8 de até 2 MiB, com ou sem BOM (marca de codificação); eventos,
+HP e resultado salvos são ignorados.
 Não combine com `--hero-name`, `--enemy`, `--seed` ou `--rounds`. Relatórios
 antigos sem os metadados de replay não podem ser usados. O comando repete a
 simulação no motor instalado e não garante o mesmo resultado em versões

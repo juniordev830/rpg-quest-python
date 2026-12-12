@@ -40,6 +40,19 @@ class ReplayFileTests(unittest.TestCase):
                 self.assertIn(b"Result:", text.stdout)
                 self.assertEqual(path.read_bytes(), source)
 
+    def test_replays_utf8_report_with_bom(self):
+        first = self.cli("--hero-name", "Herói de Papel", "--enemy", "orc",
+                         "--seed", "42", "--format", "json")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        source = json.dumps(json.loads(first.stdout), ensure_ascii=False).encode("utf-8-sig")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "relatorio.json"
+            path.write_bytes(source)
+            repeated = self.cli("--replay", str(path), "--format", "json")
+            self.assertEqual(repeated.returncode, 0, repeated.stderr)
+            self.assertEqual(repeated.stdout, first.stdout)
+            self.assertEqual(path.read_bytes(), source)
+
     def test_invalid_report_and_explicit_overrides_fail_without_output(self):
         base = {"hero": {"name": "Personagem Fictício"}, "max_rounds": 1,
                 "replay": {"seed": "1", "enemy": "goblin"}}
@@ -69,6 +82,7 @@ class ReplayFileTests(unittest.TestCase):
             del old["replay"]
             rejected(json.dumps(old).encode())
             rejected(b"{")
+            rejected(json.dumps(base).encode("utf-16"))
             good = json.dumps(base).encode()
             rejected(good.ljust(2 * 1024 * 1024 + 1, b" "))
             for override in (("--seed", "1"), ("--rounds", "1"),

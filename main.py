@@ -141,7 +141,7 @@ def load_replay(path: Path, enemies: dict) -> tuple[str, str, int, int]:
     if len(raw) > MAX_REPLAY_BYTES:
         raise ValueError("replay report exceeds 2 MiB")
     try:
-        document = json.loads(raw.decode("utf-8"))
+        document = json.loads(raw.decode("utf-8-sig"))
     except (ValueError, RecursionError) as error:
         raise ValueError("replay report must be valid UTF-8 JSON") from error
 
