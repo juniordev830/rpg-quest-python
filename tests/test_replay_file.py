@@ -92,3 +92,25 @@ class ReplayFileTests(unittest.TestCase):
             self.assertEqual(missing.returncode, 2)
             self.assertEqual(missing.stdout, b"")
             self.assertNotIn(b"Traceback", missing.stderr)
+
+    def test_replay_refuses_incomplete_unicode_but_preserves_complete_emoji(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "relatorio.json"
+            report = {"hero": {}, "max_rounds": 1, "replay": {"seed": "1", "enemy": "goblin"}}
+            for name in ("Personagem\ud800", "Personagem\udfff"):
+                report["hero"]["name"] = name
+                original = json.dumps(report).encode("ascii")
+                path.write_bytes(original)
+                result = self.cli("--replay", str(path), "--format", "json")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, b"")
+                self.assertIn(b"complete Unicode", result.stderr)
+                self.assertEqual(path.read_bytes(), original)
+
+            report["hero"]["name"] = "Heroína 🛡"
+            original = json.dumps(report, ensure_ascii=True).encode("ascii")
+            path.write_bytes(original)
+            result = self.cli("--replay", str(path), "--format", "json")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["hero"]["name"], "Heroína 🛡")
+            self.assertEqual(path.read_bytes(), original)

@@ -11,6 +11,8 @@ def validated_name(value: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Character name cannot be empty.")
     name = value.strip()
+    if any(0xD800 <= ord(char) <= 0xDFFF for char in name):
+        raise ValueError("Character name must contain complete Unicode characters.")
     if len(name) > 80 or any(
         ord(char) < 32 or ord(char) == 127
         or unicodedata.bidirectional(char) in {
