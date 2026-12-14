@@ -75,6 +75,8 @@ Não combine com `--hero-name`, `--enemy`, `--seed` ou `--rounds`. Relatórios
 antigos sem os metadados de replay não podem ser usados. O comando repete a
 simulação no motor instalado e não garante o mesmo resultado em versões
 diferentes do jogo ou do Python.
+Nomes com caracteres Unicode incompletos são rejeitados antes da simulação;
+acentos e emojis completos continuam válidos.
 
 ## Testes
 
