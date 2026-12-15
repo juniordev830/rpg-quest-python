@@ -75,6 +75,15 @@ Não combine com `--hero-name`, `--enemy`, `--seed` ou `--rounds`. Relatórios
 antigos sem os metadados de replay não podem ser usados. O comando repete a
 simulação no motor instalado e não garante o mesmo resultado em versões
 diferentes do jogo ou do Python.
+
+Para conectar duas execuções sem arquivo temporário, use `--replay -` para
+ler a entrada padrão. O limite de 2 MiB e as mesmas regras de validação se
+aplicam; use `--replay ./-` para abrir um arquivo literalmente chamado `-`.
+
+```bash
+python main.py --enemy orc --seed 42 --format json | python main.py --replay - --format json
+```
+
 Nomes com caracteres Unicode incompletos são rejeitados antes da simulação;
 acentos e emojis completos continuam válidos.
 
