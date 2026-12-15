@@ -131,13 +131,16 @@ def print_battle_text(message: str) -> None:
 MAX_REPLAY_BYTES = 2 * 1024 * 1024
 
 
-def load_replay(path: Path, enemies: dict) -> tuple[str, str, int, int]:
+def load_replay(path: Path, enemies: dict, *, stdin=None) -> tuple[str, str, int, int]:
     """Read the four CLI parameters; never restore results or character state."""
     try:
-        if not path.is_file():
-            raise ValueError("replay requires a regular JSON report")
-        with path.open("rb") as report:
-            raw = report.read(MAX_REPLAY_BYTES + 1)
+        if stdin is not None:
+            raw = stdin.read(MAX_REPLAY_BYTES + 1)
+        else:
+            if not path.is_file():
+                raise ValueError("replay requires a regular JSON report")
+            with path.open("rb") as report:
+                raw = report.read(MAX_REPLAY_BYTES + 1)
     except OSError as error:
         raise ValueError("could not read replay report") from error
     if len(raw) > MAX_REPLAY_BYTES:
@@ -182,13 +185,15 @@ def main():
     parser.add_argument("--seed", type=int, help="replay a battle with a fixed random seed")
     parser.add_argument("--rounds", type=valid_rounds, help="maximum combat rounds (1-1000)")
     parser.add_argument("--format", choices=("text", "json"), default="text", help="battle output format")
-    parser.add_argument("--replay", type=Path, help="repeat using parameters from a local JSON report")
+    parser.add_argument("--replay", help="repeat from a local JSON report or - for standard input")
     args = parser.parse_args()
     try:
         if args.replay is not None:
             if any(item is not None for item in (args.hero_name, args.enemy, args.seed, args.rounds)):
                 raise ValueError("--replay cannot be combined with --hero-name, --enemy, --seed or --rounds")
-            hero_name, args.enemy, args.seed, args.rounds = load_replay(args.replay, enemies)
+            hero_name, args.enemy, args.seed, args.rounds = load_replay(
+                Path(args.replay), enemies, stdin=sys.stdin.buffer if args.replay == "-" else None,
+            )
         else:
             hero_name = validated_name(args.hero_name if args.hero_name is not None else "Knight Arthur")
             args.enemy = args.enemy or "goblin"

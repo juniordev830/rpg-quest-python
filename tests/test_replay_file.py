@@ -17,6 +17,24 @@ class ReplayFileTests(unittest.TestCase):
             capture_output=True, timeout=10,
         )
 
+    def test_replays_report_from_stdin(self):
+        original = self.cli("--seed", "42", "--hero-name", "Herói 🛡", "--format", "json")
+        self.assertEqual(original.returncode, 0, original.stderr)
+        repeated = subprocess.run(
+            [sys.executable, str(MAIN), "--replay", "-", "--format", "json"],
+            input=b"\xef\xbb\xbf" + original.stdout, capture_output=True, check=False,
+        )
+        self.assertEqual(repeated.returncode, 0, repeated.stderr)
+        self.assertEqual(repeated.stdout, original.stdout)
+
+    def test_rejects_oversized_replay_from_stdin_without_output(self):
+        repeated = subprocess.run(
+            [sys.executable, str(MAIN), "--replay", "-", "--format", "json"],
+            input=b" " * (2 * 1024 * 1024 + 1), capture_output=True, check=False,
+        )
+        self.assertEqual((repeated.returncode, repeated.stdout), (2, b""))
+        self.assertIn(b"exceeds 2 MiB", repeated.stderr)
+
     def test_replays_only_parameters_and_preserves_source(self):
         for seed_args in ([], ["--seed", "-12345678901234567890123456789"]):
             with self.subTest(seed_args=seed_args), tempfile.TemporaryDirectory() as tmp:
