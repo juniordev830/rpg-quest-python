@@ -131,6 +131,19 @@ def print_battle_text(message: str) -> None:
 MAX_REPLAY_BYTES = 2 * 1024 * 1024
 
 
+class DuplicateReplayField(ValueError):
+    pass
+
+
+def replay_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise DuplicateReplayField("replay report has a duplicate JSON field")
+        result[key] = value
+    return result
+
+
 def load_replay(path: Path, enemies: dict, *, stdin=None) -> tuple[str, str, int, int]:
     """Read the four CLI parameters; never restore results or character state."""
     try:
@@ -146,7 +159,9 @@ def load_replay(path: Path, enemies: dict, *, stdin=None) -> tuple[str, str, int
     if len(raw) > MAX_REPLAY_BYTES:
         raise ValueError("replay report exceeds 2 MiB")
     try:
-        document = json.loads(raw.decode("utf-8-sig"))
+        document = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=replay_object)
+    except DuplicateReplayField:
+        raise
     except (ValueError, RecursionError) as error:
         raise ValueError("replay report must be valid UTF-8 JSON") from error
 

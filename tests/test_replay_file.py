@@ -17,6 +17,21 @@ class ReplayFileTests(unittest.TestCase):
             capture_output=True, timeout=10,
         )
 
+    def test_duplicate_decoded_key_is_not_silently_overridden(self):
+        payload = br'{"hero":{"name":"Ficticio"},"max_rounds":1,"replay":{"seed":"1","s\u0065ed":"2","enemy":"orc"}}'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "replay.json"
+            path.write_bytes(payload)
+            file_result = self.cli("--replay", str(path), "--format", "json")
+            stdin_result = subprocess.run(
+                [sys.executable, str(MAIN), "--replay", "-", "--format", "json"],
+                input=payload, capture_output=True, timeout=10,
+            )
+            for result in (file_result, stdin_result):
+                self.assertEqual((result.returncode, result.stdout), (2, b""))
+                self.assertIn(b"duplicate JSON field", result.stderr)
+            self.assertEqual(path.read_bytes(), payload)
+
     def test_replays_report_from_stdin(self):
         original = self.cli("--seed", "42", "--hero-name", "Herói 🛡", "--format", "json")
         self.assertEqual(original.returncode, 0, original.stderr)
