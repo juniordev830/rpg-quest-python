@@ -113,6 +113,35 @@ python -m unittest discover -s tests -v
 └── VSCODE_SETUP.md
 ```
 
+## Mapa de arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+```mermaid
+flowchart TD
+  subgraph painel["RPG QUEST · FLUXO DA APLICAÇÃO"]
+    direction TB
+    menu("Interface de terminal<br/>main.py · main")
+    catalogo("Catálogo de adversários<br/>main.py · list-enemies")
+    replay("Leitura de replay local<br/>main.py · load_replay")
+    combate("Simulação por turnos<br/>main.py · battle")
+    modelo("Vida, ataque e defesa<br/>main.py · Character")
+    saida("Relatório em texto ou JSON<br/>main.py · main")
+
+    menu -->|lista sem simular| catalogo
+    menu -->|lê parâmetros salvos| replay
+    menu -->|inicia com opções da CLI| combate
+    replay -->|fornece herói, inimigo, semente e limite| combate
+    combate -->|aplica dano e atualiza vida| modelo
+    combate -->|registra turnos e resultado| saida
+  end
+  style painel fill:#e4e8fb,stroke:#9b8cba,color:#232642
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440,stroke-width:1.4px
+  class menu,catalogo,replay,combate,modelo,saida card
+  linkStyle default stroke:#796394,stroke-width:1.5px
+```
+
+O [arquivo principal](main.py) contém a interface e as regras. O catálogo consulta os adversários sem executar turnos. Um [replay](docs/specs/replay-local.md) reaproveita parâmetros de entrada de um relatório, sem modificar o arquivo nem confiar no resultado nele armazenado. Os [testes da CLI](tests/test_cli.py) exercitam os comandos na entrada real.
+
 ## Próximas melhorias
 
 - Separar regras de combate e interface de terminal.
