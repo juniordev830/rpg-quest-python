@@ -45,6 +45,13 @@ continuam sendo exibidos normalmente.
 
 As opções de inimigo são `goblin`, `orc` e `spider`. Use a mesma semente para reproduzir a sequência de dano. O argumento `--rounds` aceita somente inteiros de **1 a 1000**; entradas inválidas exibem uma mensagem de uso e saem com código 2, sem traceback, tanto em texto quanto em JSON.
 
+### Consultar os adversários
+
+Use `python main.py --list-enemies` para ver os identificadores, vida inicial,
+ataque e defesa dos adversários sem iniciar uma batalha. Acrescente
+`--format json` para receber uma lista de objetos com `id`, `name`, `hp`,
+`attack` e `defense`. O catálogo não aceita opções de batalha ou replay.
+
 ## Regras de combate e integração
 
 O herói começa com 100 HP, ataque 18 e defesa 5. A tabela abaixo descreve os adversários definidos em `main.py`:

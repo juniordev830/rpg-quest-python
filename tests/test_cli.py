@@ -98,6 +98,24 @@ class BattleCliTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["max_rounds"], 1000)
+    def test_enemy_catalog_lists_stats_without_running_a_battle(self):
+        args = [sys.executable, str(SCRIPT), "--list-enemies"]
+        result = subprocess.run([*args, "--format", "json"], capture_output=True,
+                                text=True, encoding="utf-8", timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual([enemy["id"] for enemy in data], ["goblin", "orc", "spider"])
+        self.assertEqual(data[1], {"id": "orc", "name": "Orc Guard",
+                                   "hp": 70, "attack": 15, "defense": 4})
+        plain = subprocess.run(args, capture_output=True, text=True, timeout=10)
+        self.assertEqual(plain.returncode, 0, plain.stderr)
+        self.assertIn("orc: Orc Guard", plain.stdout)
+        self.assertNotIn("Battle started", plain.stdout)
+        invalid = subprocess.run([*args, "--rounds", "2"], capture_output=True,
+                                 text=True, timeout=10)
+        self.assertEqual(invalid.returncode, 2)
+        self.assertFalse(invalid.stdout)
+
     def test_invalid_enemy_and_blank_name_are_rejected(self):
         for args in (["--enemy", "dragon"], ["--hero-name", "  "]):
             with self.subTest(args=args):
