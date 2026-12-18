@@ -120,27 +120,51 @@ python -m unittest discover -s tests -v
 flowchart TD
   subgraph painel["RPG QUEST · FLUXO DA APLICAÇÃO"]
     direction TB
-    menu("Interface de terminal<br/>main.py · main")
-    catalogo("Catálogo de adversários<br/>main.py · list-enemies")
-    replay("Leitura de replay local<br/>main.py · load_replay")
-    combate("Simulação por turnos<br/>main.py · battle")
-    modelo("Vida, ataque e defesa<br/>main.py · Character")
-    saida("Relatório em texto ou JSON<br/>main.py · main")
-
-    menu -->|lista sem simular| catalogo
-    menu -->|lê parâmetros salvos| replay
-    menu -->|inicia com opções da CLI| combate
-    replay -->|fornece herói, inimigo, semente e limite| combate
-    combate -->|aplica dano e atualiza vida| modelo
-    combate -->|registra turnos e resultado| saida
+    n_main("Interface de terminal<br/>main.py · main")
+    n_Character("Vida, ataque e defesa<br/>main.py · Character")
+    n_battle("Simulação por turnos<br/>main.py · battle")
+    n_load_replay("Leitura de replay local<br/>main.py · load_replay")
+    n_print_battle_text("Saída em texto<br/>main.py · print_battle_text")
+    n_valid_rounds("Limite de rodadas<br/>main.py · valid_rounds")
+    n_validated_name("Validação de nomes<br/>main.py · validated_name")
+    n_DuplicateReplayField("Diagnóstico de campos repetidos<br/>main.py · DuplicateReplayField")
+    n_replay_object("Leitura de chaves JSON<br/>main.py · replay_object")
+    n_main -->|cria os participantes| n_Character
+    n_main -->|executa os turnos| n_battle
+    n_main -->|lê parâmetros salvos| n_load_replay
+    n_main -->|exibe resultado| n_print_battle_text
+    n_main -->|usa| n_valid_rounds
+    n_main -->|usa| n_validated_name
+    n_Character -->|usa| n_validated_name
+    n_battle -->|recebe os participantes| n_Character
+    n_load_replay -->|usa| n_DuplicateReplayField
+    n_load_replay -->|usa| n_replay_object
+    n_load_replay -->|usa| n_validated_name
+    n_replay_object -->|usa| n_DuplicateReplayField
   end
   style painel fill:#e4e8fb,stroke:#9b8cba,color:#232642
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440,stroke-width:1.4px
-  class menu,catalogo,replay,combate,modelo,saida card
+  class n_main,n_Character,n_battle,n_load_replay,n_print_battle_text,n_valid_rounds,n_validated_name,n_DuplicateReplayField,n_replay_object card
   linkStyle default stroke:#796394,stroke-width:1.5px
 ```
+<!-- fim-mapa-arquitetura -->
 
 O [arquivo principal](main.py) contém a interface e as regras. O catálogo consulta os adversários sem executar turnos. Um [replay](docs/specs/replay-local.md) reaproveita parâmetros de entrada de um relatório, sem modificar o arquivo nem confiar no resultado nele armazenado. Os [testes da CLI](tests/test_cli.py) exercitam os comandos na entrada real.
+
+### Atualizar o mapa
+
+O mapa é gerado a partir das referências estáticas alcançáveis em `main.py`.
+Mude o código e execute `python tools/update_architecture.py` no mesmo PR.
+O comando `python tools/update_architecture.py --check` verifica o resultado
+sem escrever; a CI executa essa verificação. O mapa não tenta deduzir
+chamadas dinâmicas nem representa alterações que não mudem a estrutura.
+
+Na `main`, o GitHub Actions regenera o diagrama quando mudam o código, o
+README ou a configuração do gerador. Se houver diferenças, publica um patch
+como artefato e tenta abrir um PR de documentação. Não grava na `main`.
+A criação de PR depende das permissões de Actions do repositório; os checks
+do PR criado com `GITHUB_TOKEN` podem precisar de aprovação. Se a criação
+for recusada, o patch ainda pode ser baixado da execução para revisão.
 
 ## Próximas melhorias
 
