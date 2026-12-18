@@ -201,7 +201,20 @@ def main():
     parser.add_argument("--rounds", type=valid_rounds, help="maximum combat rounds (1-1000)")
     parser.add_argument("--format", choices=("text", "json"), default="text", help="battle output format")
     parser.add_argument("--replay", help="repeat from a local JSON report or - for standard input")
+    parser.add_argument("--list-enemies", action="store_true", help="list enemy stats without starting combat")
     args = parser.parse_args()
+    if args.list_enemies:
+        if any(item is not None for item in (args.hero_name, args.enemy, args.seed, args.rounds, args.replay)):
+            parser.error("--list-enemies accepts only the --format option")
+        if args.format == "json":
+            print(json.dumps([
+                {"id": key, "name": name, "hp": hp, "attack": attack, "defense": defense}
+                for key, (name, hp, attack, defense) in enemies.items()
+            ], ensure_ascii=True))
+        else:
+            for key, (name, hp, attack, defense) in enemies.items():
+                print_battle_text(f"{key}: {name} (HP: {hp}, attack: {attack}, defense: {defense})")
+        return
     try:
         if args.replay is not None:
             if any(item is not None for item in (args.hero_name, args.enemy, args.seed, args.rounds)):
