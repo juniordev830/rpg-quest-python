@@ -50,7 +50,9 @@ As opções de inimigo são `goblin`, `orc` e `spider`. Use a mesma semente para
 Use `python main.py --list-enemies` para ver os identificadores, vida inicial,
 ataque e defesa dos adversários sem iniciar uma batalha. Acrescente
 `--format json` para receber uma lista de objetos com `id`, `name`, `hp`,
-`attack` e `defense`. O catálogo não aceita opções de batalha ou replay.
+`attack` e `defense`. Com `python main.py --list-enemies --enemy orc --format json`,
+a lista contém apenas o Orc Guard, sem iniciar combate. Semente, número de
+rodadas, nome do herói e replay não se aplicam ao catálogo.
 
 ## Regras de combate e integração
 
