@@ -116,6 +116,22 @@ class BattleCliTests(unittest.TestCase):
         self.assertEqual(invalid.returncode, 2)
         self.assertFalse(invalid.stdout)
 
+    def test_enemy_catalog_can_select_one_enemy_without_combat(self):
+        args = [sys.executable, str(SCRIPT), "--list-enemies", "--enemy", "orc"]
+        result = subprocess.run([*args, "--format", "json"], capture_output=True,
+                                text=True, encoding="utf-8", timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), [
+            {"id": "orc", "name": "Orc Guard", "hp": 70, "attack": 15, "defense": 4}
+        ])
+        plain = subprocess.run(args, capture_output=True, text=True, check=True, timeout=10)
+        self.assertEqual(plain.stdout.splitlines(), ["orc: Orc Guard (HP: 70, attack: 15, defense: 4)"])
+        for invalid_args in (["--list-enemies", "--enemy", "dragon"], [*args[2:], "--seed", "1"]):
+            with self.subTest(invalid_args=invalid_args):
+                invalid = subprocess.run([*args[:2], *invalid_args], capture_output=True, timeout=10)
+                self.assertEqual(invalid.returncode, 2)
+                self.assertFalse(invalid.stdout)
+
     def test_invalid_enemy_and_blank_name_are_rejected(self):
         for args in (["--enemy", "dragon"], ["--hero-name", "  "]):
             with self.subTest(args=args):

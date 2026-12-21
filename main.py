@@ -196,7 +196,7 @@ def main():
     }
     parser = argparse.ArgumentParser(description="Simulate a turn-based RPG battle")
     parser.add_argument("--hero-name", help="hero's display name")
-    parser.add_argument("--enemy", choices=tuple(enemies))
+    parser.add_argument("--enemy", choices=tuple(enemies), help="choose an opponent or filter the enemy catalog")
     parser.add_argument("--seed", type=int, help="replay a battle with a fixed random seed")
     parser.add_argument("--rounds", type=valid_rounds, help="maximum combat rounds (1-1000)")
     parser.add_argument("--format", choices=("text", "json"), default="text", help="battle output format")
@@ -204,15 +204,16 @@ def main():
     parser.add_argument("--list-enemies", action="store_true", help="list enemy stats without starting combat")
     args = parser.parse_args()
     if args.list_enemies:
-        if any(item is not None for item in (args.hero_name, args.enemy, args.seed, args.rounds, args.replay)):
-            parser.error("--list-enemies accepts only the --format option")
+        if any(item is not None for item in (args.hero_name, args.seed, args.rounds, args.replay)):
+            parser.error("--list-enemies accepts only --enemy and --format options")
+        entries = enemies.items() if args.enemy is None else [(args.enemy, enemies[args.enemy])]
         if args.format == "json":
             print(json.dumps([
                 {"id": key, "name": name, "hp": hp, "attack": attack, "defense": defense}
-                for key, (name, hp, attack, defense) in enemies.items()
+                for key, (name, hp, attack, defense) in entries
             ], ensure_ascii=True))
         else:
-            for key, (name, hp, attack, defense) in enemies.items():
+            for key, (name, hp, attack, defense) in entries:
                 print_battle_text(f"{key}: {name} (HP: {hp}, attack: {attack}, defense: {defense})")
         return
     try:
