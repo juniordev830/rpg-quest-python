@@ -1,10 +1,36 @@
 import argparse
 import json
+import os
 from pathlib import Path
 import random
 import re
+import stat
 import sys
 import unicodedata
+
+
+__version__ = "0.1.0"
+MAX_INTEGER_DIGITS = 4096
+
+
+def unsafe_terminal_character(char: str) -> bool:
+    """Reject terminal controls, line separators and explicit bidi controls."""
+    return (
+        unicodedata.category(char) in {"Cc", "Cs", "Zl", "Zp"}
+        or char in "\u061c\u200e\u200f"
+        or unicodedata.bidirectional(char) in {
+            "LRE", "RLE", "LRO", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI"
+        }
+    )
+
+
+class TerminalArgumentParser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        # argparse can echo unrecognized arguments verbatim in diagnostics.
+        super().error("".join(
+            ascii(char)[1:-1] if unsafe_terminal_character(char) else char
+            for char in message
+        ))
 
 
 def validated_name(value: str) -> str:
@@ -13,13 +39,7 @@ def validated_name(value: str) -> str:
     name = value.strip()
     if any(0xD800 <= ord(char) <= 0xDFFF for char in name):
         raise ValueError("Character name must contain complete Unicode characters.")
-    if len(name) > 80 or any(
-        ord(char) < 32 or ord(char) == 127
-        or unicodedata.bidirectional(char) in {
-            "LRE", "RLE", "LRO", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI"
-        }
-        for char in name
-    ):
+    if len(name) > 80 or any(unsafe_terminal_character(char) for char in name):
         raise ValueError("Character name must be at most 80 visible characters.")
     return name
 
@@ -111,12 +131,30 @@ def battle(
 def valid_rounds(raw: str) -> int:
     """Parse the CLI round limit before running a battle."""
     try:
-        rounds = int(raw)
+        rounds = bounded_integer(raw)
     except ValueError as exc:
         raise argparse.ArgumentTypeError("rounds must be an integer from 1 to 1000") from exc
     if not 1 <= rounds <= 1000:
         raise argparse.ArgumentTypeError("rounds must be between 1 and 1000")
     return rounds
+
+
+def bounded_integer(raw: str) -> int:
+    """Bound decimal conversion even if Python's own integer limit is disabled."""
+    normalized = raw.strip()
+    digits = normalized[1:] if normalized.startswith(("+", "-")) else normalized
+    if len(digits) > MAX_INTEGER_DIGITS:
+        raise ValueError("integer text exceeds 4096 characters excluding its sign")
+    return int(normalized)
+
+
+def valid_seed(raw: str) -> int:
+    try:
+        return bounded_integer(raw)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(
+            "seed must be an integer with at most 4096 characters excluding its sign"
+        ) from error
 
 
 def print_battle_text(message: str) -> None:
@@ -144,6 +182,10 @@ def replay_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
+def reject_json_constant(token: str) -> None:
+    raise ValueError("replay report contains a nonstandard JSON constant")
+
+
 def load_replay(path: Path, enemies: dict, *, stdin=None) -> tuple[str, str, int, int]:
     """Read the four CLI parameters; never restore results or character state."""
     try:
@@ -152,18 +194,27 @@ def load_replay(path: Path, enemies: dict, *, stdin=None) -> tuple[str, str, int
         else:
             if not path.is_file():
                 raise ValueError("replay requires a regular JSON report")
-            with path.open("rb") as report:
+            # A regular path can be replaced between the check and open.
+            # Nonblocking open prevents a substituted FIFO from hanging on POSIX;
+            # inspect the opened descriptor rather than trusting the path.
+            flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+            with os.fdopen(os.open(path, flags), "rb") as report:
+                if not stat.S_ISREG(os.fstat(report.fileno()).st_mode):
+                    raise ValueError("replay requires a regular JSON report")
                 raw = report.read(MAX_REPLAY_BYTES + 1)
     except OSError as error:
         raise ValueError("could not read replay report") from error
     if len(raw) > MAX_REPLAY_BYTES:
         raise ValueError("replay report exceeds 2 MiB")
     try:
-        document = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=replay_object)
+        document = json.loads(
+            raw.decode("utf-8-sig"), object_pairs_hook=replay_object,
+            parse_constant=reject_json_constant, parse_int=bounded_integer,
+        )
     except DuplicateReplayField:
         raise
     except (ValueError, RecursionError) as error:
-        raise ValueError("replay report must be valid UTF-8 JSON") from error
+        raise ValueError("replay report must be valid UTF-8 JSON within numeric limits") from error
 
     if not isinstance(document, dict):
         raise ValueError("replay report must be a JSON object")
@@ -182,9 +233,9 @@ def load_replay(path: Path, enemies: dict, *, stdin=None) -> tuple[str, str, int
     if not isinstance(raw_seed, str) or re.fullmatch(r"-?[0-9]+", raw_seed) is None:
         raise ValueError("replay report seed must be decimal text")
     try:
-        seed = int(raw_seed)
+        seed = bounded_integer(raw_seed)
     except ValueError as error:
-        raise ValueError("replay report seed is too large") from error
+        raise ValueError("replay report seed is invalid or exceeds 4096 digits") from error
     return name, enemy, seed, rounds
 
 
@@ -194,10 +245,11 @@ def main():
         "orc": ("Orc Guard", 70, 15, 4),
         "spider": ("Cave Spider", 30, 10, 1),
     }
-    parser = argparse.ArgumentParser(description="Simulate a turn-based RPG battle")
+    parser = TerminalArgumentParser(description="Simulate a turn-based RPG battle")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--hero-name", help="hero's display name")
     parser.add_argument("--enemy", choices=tuple(enemies), help="choose an opponent or filter the enemy catalog")
-    parser.add_argument("--seed", type=int, help="replay a battle with a fixed random seed")
+    parser.add_argument("--seed", type=valid_seed, help="replay a battle with a fixed random seed")
     parser.add_argument("--rounds", type=valid_rounds, help="maximum combat rounds (1-1000)")
     parser.add_argument("--format", choices=("text", "json"), default="text", help="battle output format")
     parser.add_argument("--replay", help="repeat from a local JSON report or - for standard input")

@@ -2,7 +2,7 @@
 
 **Navegação** · [Funcionalidades atuais](#funcionalidades-atuais) · [Requisitos](#requisitos) · [Executar](#executar) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
-Protótipo de combate por turnos em Python, criado para praticar orientação a objetos, estado de personagens e cálculo de dano.
+Candidato à versão local **0.1.0** de um simulador de combate por turnos em Python, criado para praticar orientação a objetos, estado de personagens e cálculo de dano.
 
 ## Funcionalidades atuais
 
@@ -21,12 +21,13 @@ O README descreve somente o comportamento implementado em `main.py`; inventário
 
 ## Requisitos
 
-- Python 3.10+ recomendado
+- Python 3.10+ (recomendado um runtime ainda mantido, como 3.12 ou 3.13)
 - Nenhuma dependência externa para a versão atual
 
 ## Executar
 
 ```bash
+python main.py --version
 python main.py
 python main.py --hero-name João --enemy orc --seed 42
 python main.py --hero-name João --enemy orc --seed 42 --format json
@@ -66,7 +67,7 @@ O herói começa com 100 HP, ataque 18 e defesa 5. A tabela abaixo descreve os a
 
 Em cada rodada, o herói ataca primeiro, somando de 1 a 5 ao ataque. Se o monstro sobreviver, responde com ataque acrescido de 1 a 3. A defesa reduz o dano, com mínimo de 1, limitado à vida restante. `battle()` altera o HP dos personagens recebidos; crie novas instâncias para repetir um combate desde o início. O parâmetro `emit` permite capturar mensagens sem imprimir no terminal.
 
-Nomes são aparados, limitados a 80 caracteres e não podem conter caracteres de controle ASCII. Vida máxima deve ser positiva; ataque e defesa devem ser inteiros não negativos, sem booleanos. A CLI rejeita entradas inválidas com código 2.
+Após aparar as bordas, nomes são limitados a 80 caracteres e não podem conter controles Unicode C0/C1, separadores de linha/parágrafo, controles bidirecionais explícitos nem unidades substitutas isoladas. Acentos, escrita de diferentes idiomas e emojis completos continuam aceitos. Diagnósticos da CLI escapam controles em argumentos desconhecidos. Vida máxima deve ser positiva; ataque e defesa devem ser inteiros não negativos, sem booleanos. A CLI rejeita entradas inválidas com código 2.
 
 Para salvar uma simulação reproduzível em arquivo:
 
@@ -74,7 +75,7 @@ Para salvar uma simulação reproduzível em arquivo:
 python main.py --hero-name Arthur --enemy orc --seed 42 --rounds 20 --format json > batalha.json
 ```
 
-O JSON registra `replay.seed` (uma string decimal que preserva sementes grandes) e `replay.enemy` (a chave da opção de inimigo). Sem `--seed`, a versão JSON sorteia e registra uma semente para aquela simulação. Para repetir, passe esses valores a `--seed` e `--enemy`, use `hero.name` com `--hero-name` e `max_rounds` com `--rounds`, na mesma versão do jogo e do Python.
+A semente aceita texto inteiro de até 4096 caracteres antes da conversão, excluindo sinal e espaços nas bordas. O limite do próprio Python, quando menor, também é respeitado. O JSON registra `replay.seed` (uma string decimal que preserva sementes grandes) e `replay.enemy` (a chave da opção de inimigo). Sem `--seed`, a versão JSON sorteia e registra uma semente para aquela simulação. Para repetir, passe esses valores a `--seed` e `--enemy`, use `hero.name` com `--hero-name` e `max_rounds` com `--rounds`, na mesma versão do jogo e do Python.
 
 Use `python main.py --replay batalha.json --format json` para repetir a
 simulação sem copiar esses parâmetros. O comando só lê os metadados de um
@@ -82,6 +83,7 @@ relatório UTF-8 de até 2 MiB, com ou sem BOM (marca de codificação); eventos
 HP e resultado salvos são ignorados. Objetos JSON com chaves repetidas são
 recusados, mesmo quando uma chave usa escapes Unicode: o replay não escolhe
 silenciosamente entre dois valores.
+Inteiros literais com mais de 4096 dígitos e constantes inválidas do JSON (`NaN`, `Infinity`, `-Infinity`) são recusadas, mesmo em campos ignorados. Para caminhos de arquivo, a CLI verifica também o descritor aberto e, em POSIX, impede bloqueio em FIFO que substitua o caminho entre a verificação e a abertura. O stdin explícito continua aceitando um pipe; feche a entrada ao concluir a transmissão.
 Não combine com `--hero-name`, `--enemy`, `--seed` ou `--rounds`. Relatórios
 antigos sem os metadados de replay não podem ser usados. O comando repete a
 simulação no motor instalado e não garante o mesmo resultado em versões
@@ -104,16 +106,56 @@ acentos e emojis completos continuam válidos.
 python -m unittest discover -s tests -v
 ```
 
+## Pacote local, segurança e licença
+
+Não é necessário instalar bibliotecas com pip. Para verificar a versão em uma
+cópia nova, execute `python main.py --version`. Para preparar internamente um
+ZIP do código, testes, ferramentas e documentos selecionados:
+
+```bash
+python tools/build_source_release.py rpg-quest-python-0.1.0.zip
+python -m zipfile -t rpg-quest-python-0.1.0.zip
+python -m zipfile -e rpg-quest-python-0.1.0.zip validacao/
+cd validacao
+python main.py --version
+python -m unittest discover -s tests -v
+```
+
+O ZIP usa lista explícita de arquivos, ordem, permissões e datas fixas,
+sem compressão variável; duas cópias do mesmo código geram bytes iguais.
+Não substitui um arquivo de saída existente. Logs, replays locais,
+credenciais e ambientes virtuais ficam de fora. O fluxo principal não
+envia dados nem acessa a rede; a reprodução usa dados locais e não
+reescreve o relatório recebido. Para voltar a uma versão testada, extraia
+o ZIP anterior em outra pasta e confira sua versão; replays entre versões
+diferentes do motor/Python podem mudar.
+
+O repositório não declara uma licença de redistribuição. Não há
+dependências externas exigidas para executar o simulador nem ativos
+gráficos/sonoros de terceiros no pacote, mas isso não autoriza
+redistribuição ou venda do código. A decisão de licença e a confirmação
+dos direitos do titular permanecem pendentes. Não há lançamento comercial.
+
 ## Estrutura
 
-```text
-.
-├── main.py
-├── tests/
-│   └── test_main.py
-├── README.md
-└── VSCODE_SETUP.md
-```
+| Caminho | Responsabilidade |
+| --- | --- |
+| [main.py](main.py) | Interface de terminal, regras e replay |
+| [tests/](tests/) | Testes do domínio, CLI, replay, mapa e pacote |
+| [tools/](tools/) | Gerador do mapa e pacote-fonte |
+| [docs/](docs/) | Guias de validação e especificações |
+| [CHANGELOG.md](CHANGELOG.md) | Histórico de alterações |
+| [VSCODE_SETUP.md](VSCODE_SETUP.md) | Configuração de edição |
+
+## Desempenho e limitações
+
+O combate é limitado a 1000 rodadas e o replay a 2 MiB. Em uma medição
+local (Linux x86-64, CPython 3.12.16, 100 execuções fictícias de 1000 rodadas
+com saída descartada), a mediana foi 1,811 ms e o máximo 6,797 ms. Trata-se
+de uma medida do motor na máquina de teste, não uma garantia para outros
+dispositivos. O guia de validação registra como repetir. Não há instalação
+de servidor, banco de dados ou aplicação gráfica; o usuário controla os
+arquivos de relatório e sua privacidade.
 
 ## Mapa de arquitetura
 
@@ -124,29 +166,42 @@ flowchart TD
     direction TB
     n_main("Interface de terminal<br/>main.py · main")
     n_Character("Vida, ataque e defesa<br/>main.py · Character")
+    n_TerminalArgumentParser("Diagnósticos seguros do terminal<br/>main.py · TerminalArgumentParser")
     n_battle("Simulação por turnos<br/>main.py · battle")
     n_load_replay("Leitura de replay local<br/>main.py · load_replay")
     n_print_battle_text("Saída em texto<br/>main.py · print_battle_text")
     n_valid_rounds("Limite de rodadas<br/>main.py · valid_rounds")
+    n_valid_seed("Validação da semente<br/>main.py · valid_seed")
     n_validated_name("Validação de nomes<br/>main.py · validated_name")
+    n_unsafe_terminal_character("Controles Unicode<br/>main.py · unsafe_terminal_character")
     n_DuplicateReplayField("Diagnóstico de campos repetidos<br/>main.py · DuplicateReplayField")
+    n_bounded_integer("Limite de conversão numérica<br/>main.py · bounded_integer")
+    n_reject_json_constant("Rejeição de constantes JSON inválidas<br/>main.py · reject_json_constant")
     n_replay_object("Leitura de chaves JSON<br/>main.py · replay_object")
     n_main -->|cria os participantes| n_Character
+    n_main -->|usa| n_TerminalArgumentParser
     n_main -->|executa os turnos| n_battle
     n_main -->|lê parâmetros salvos| n_load_replay
     n_main -->|exibe resultado| n_print_battle_text
     n_main -->|usa| n_valid_rounds
+    n_main -->|usa| n_valid_seed
     n_main -->|usa| n_validated_name
     n_Character -->|usa| n_validated_name
+    n_TerminalArgumentParser -->|usa| n_unsafe_terminal_character
     n_battle -->|recebe os participantes| n_Character
     n_load_replay -->|usa| n_DuplicateReplayField
+    n_load_replay -->|usa| n_bounded_integer
+    n_load_replay -->|usa| n_reject_json_constant
     n_load_replay -->|usa| n_replay_object
     n_load_replay -->|usa| n_validated_name
+    n_valid_rounds -->|usa| n_bounded_integer
+    n_valid_seed -->|usa| n_bounded_integer
+    n_validated_name -->|usa| n_unsafe_terminal_character
     n_replay_object -->|usa| n_DuplicateReplayField
   end
   style painel fill:#e4e8fb,stroke:#9b8cba,color:#232642
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440,stroke-width:1.4px
-  class n_main,n_Character,n_battle,n_load_replay,n_print_battle_text,n_valid_rounds,n_validated_name,n_DuplicateReplayField,n_replay_object card
+  class n_main,n_Character,n_TerminalArgumentParser,n_battle,n_load_replay,n_print_battle_text,n_valid_rounds,n_valid_seed,n_validated_name,n_unsafe_terminal_character,n_DuplicateReplayField,n_bounded_integer,n_reject_json_constant,n_replay_object card
   linkStyle default stroke:#796394,stroke-width:1.5px
 ```
 <!-- fim-mapa-arquitetura -->
