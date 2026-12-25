@@ -17,6 +17,11 @@ LABELS = {
     "valid_rounds": "Limite de rodadas",
     "replay_object": "Leitura de chaves JSON",
     "DuplicateReplayField": "Diagnóstico de campos repetidos",
+    "TerminalArgumentParser": "Diagnósticos seguros do terminal",
+    "unsafe_terminal_character": "Controles Unicode",
+    "reject_json_constant": "Rejeição de constantes JSON inválidas",
+    "bounded_integer": "Limite de conversão numérica",
+    "valid_seed": "Validação da semente",
 }
 ROLES = {
     ("main", "battle"): "executa os turnos",
